@@ -1,4 +1,4 @@
 # _Fixes and improvements:_
 
-### - Recipes compatibility & fixes
-### - Moon Altar animation fix
+### - HammerItem block break fix
+### - Lunar Magnet Amulet pull speed fix

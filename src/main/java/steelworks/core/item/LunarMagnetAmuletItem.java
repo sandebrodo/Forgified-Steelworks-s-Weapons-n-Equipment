@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -26,8 +27,8 @@ public class LunarMagnetAmuletItem extends CurioBaseItem implements IAbilityItem
         this.pullItems = PullItemsWhen.ON_PRESS;
     }
 
-    private static final double PULL_RADIUS = 7.0D;
-    private static final double PULL_SPEED = 1.8;
+    private static final double PULL_RADIUS = 8.0D;
+    private static final double BASIC_PULL_SPEED = 0.25;
 
     public enum PullItemsWhen {
         EVERY_TICK("every_tick"),
@@ -53,7 +54,7 @@ public class LunarMagnetAmuletItem extends CurioBaseItem implements IAbilityItem
         var entity = slotContext.entity();
         if (entity instanceof Player player) {
             if (this.pullItems == PullItemsWhen.EVERY_TICK) {
-                pullItems(player, PULL_RADIUS , PULL_SPEED);
+                pullItems(player, PULL_RADIUS);
             }
         }
         super.curioTick(slotContext, stack);
@@ -77,7 +78,7 @@ public class LunarMagnetAmuletItem extends CurioBaseItem implements IAbilityItem
         }
 
         if (this.pullItems == PullItemsWhen.ON_PRESS) {
-            pullItems(player, PULL_RADIUS, PULL_SPEED);
+            pullItems(player, PULL_RADIUS);
             createParticlesAroundPlayer(player, 8, 1);
         }
     }
@@ -87,7 +88,7 @@ public class LunarMagnetAmuletItem extends CurioBaseItem implements IAbilityItem
         return 20;
     }
 
-    public static void pullItems(Player player, double radius, double speed) {
+    public static void pullItems(Player player, double radius) {
         Level level = player.level();
         if (level.isClientSide) return;
 
@@ -100,7 +101,7 @@ public class LunarMagnetAmuletItem extends CurioBaseItem implements IAbilityItem
 
             if (distance < 0.5) continue;
 
-            Vec3 pull = toPlayer.normalize().scale(speed);
+            Vec3 pull = toPlayer.normalize().scale(getPullSpeed(distance));
             item.setDeltaMovement(item.getDeltaMovement().scale(0.5).add(pull));
             item.hurtMarked = true;
         }
@@ -137,5 +138,13 @@ public class LunarMagnetAmuletItem extends CurioBaseItem implements IAbilityItem
             TooltipUtil.addIndentations(tooltipComponents, 1);
             tooltipComponents.add(Component.translatable("tooltip.steelworks_weapons.lunar_magnet_amulet", radiusComponent, this.pullItems.getLocalizedName()));
         }
+    }
+
+    public static double getPullSpeed(double distanceToWearer) {
+        double speedBonus = distanceToWearer / PULL_RADIUS;
+        if (distanceToWearer <= 1) {
+            return BASIC_PULL_SPEED - speedBonus;
+        }
+        return BASIC_PULL_SPEED + speedBonus;
     }
 }
